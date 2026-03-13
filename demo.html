@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Satellite Image Converter</title>
+    <!-- Import Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles to hide default number input arrows */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen font-sans text-gray-800 flex items-center justify-center p-4">
+
+    <div class="max-w-xl w-full bg-white rounded-2xl shadow-xl overflow-hidden">
+        
+        <!-- Header -->
+        <div class="bg-blue-600 p-6 text-white">
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Satellite Image Converter
+            </h1>
+            <p class="text-blue-100 mt-2 text-sm">Convert multispectral TIF/TIFF satellite imagery into standard, optimized RGB images.</p>
+        </div>
+
+        <!-- Main Form -->
+        <form id="converterForm" class="p-6 space-y-6">
+            
+            <!-- Error Alert Container (Hidden by default) -->
+            <div id="errorAlert" class="hidden bg-red-50 border-l-4 border-red-500 p-4 rounded-md">
+                <div class="flex items-center">
+                    <svg class="h-5 w-5 text-red-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                    </svg>
+                    <p id="errorText" class="text-sm text-red-700 font-medium"></p>
+                </div>
+            </div>
+
+            <!-- File Upload Dropzone -->
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Upload File</label>
+                <div id="dropzone" class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:bg-gray-50 transition duration-200">
+                    <svg class="mx-auto h-10 w-10 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                    <p class="text-sm text-gray-600">Drag and drop a .tif or .tiff file here, or click to select</p>
+                    <p id="fileNameDisplay" class="mt-2 text-sm font-medium text-blue-600 hidden"></p>
+                    <input type="file" id="fileInput" name="file" accept=".tif,.tiff" class="hidden">
+                </div>
+            </div>
+
+            <!-- Band Selection -->
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Band Configuration</label>
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs text-red-600 mb-1">Red Band</label>
+                        <input type="number" name="r_band" value="4" min="1" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-center focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-green-600 mb-1">Green Band</label>
+                        <input type="number" name="g_band" value="3" min="1" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-center focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-blue-600 mb-1">Blue Band</label>
+                        <input type="number" name="b_band" value="2" min="1" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-center focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gamma Slider -->
+            <div>
+                <div class="flex justify-between items-center mb-2">
+                    <label class="block text-sm font-semibold text-gray-700">Gamma Correction</label>
+                    <span id="gammaValueDisplay" class="text-sm font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded">1.0</span>
+                </div>
+                <input type="range" id="gammaInput" name="gamma" min="0.1" max="3.0" step="0.1" value="1.0" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                <div class="flex justify-between text-xs text-gray-400 mt-1">
+                    <span>0.1 (Bright)</span>
+                    <span>1.0 (Normal)</span>
+                    <span>3.0 (Dark)</span>
+                </div>
+            </div>
+
+            <!-- Output Format -->
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Output Format</label>
+                <div class="grid grid-cols-3 gap-3">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="format" value="/convert" class="peer hidden" checked>
+                        <div class="text-center py-2 px-3 border border-gray-200 rounded-lg peer-checked:bg-blue-50 peer-checked:border-blue-500 peer-checked:text-blue-700 transition font-medium text-sm">
+                            TIF
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="format" value="/convert-png" class="peer hidden">
+                        <div class="text-center py-2 px-3 border border-gray-200 rounded-lg peer-checked:bg-blue-50 peer-checked:border-blue-500 peer-checked:text-blue-700 transition font-medium text-sm">
+                            PNG
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="format" value="/convert-zip" class="peer hidden">
+                        <div class="text-center py-2 px-3 border border-gray-200 rounded-lg peer-checked:bg-blue-50 peer-checked:border-blue-500 peer-checked:text-blue-700 transition font-medium text-sm">
+                            ZIP (Both)
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="submitBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition duration-200 flex items-center justify-center gap-2">
+                <span>Process Image</span>
+                <svg id="loadingSpinner" class="animate-spin -ml-1 mr-2 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </button>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Configuration ---
+            // REPLACE THIS WITH YOUR ACTUAL MODAL APP URL
+            const API_BASE_URL = '[INSERT_YOUR_MODAL_URL_HERE]'; 
+            
+            // --- DOM Elements ---
+            const form = document.getElementById('converterForm');
+            const dropzone = document.getElementById('dropzone');
+            const fileInput = document.getElementById('fileInput');
+            const fileNameDisplay = document.getElementById('fileNameDisplay');
+            const gammaInput = document.getElementById('gammaInput');
+            const gammaValueDisplay = document.getElementById('gammaValueDisplay');
+            const submitBtn = document.getElementById('submitBtn');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const errorAlert = document.getElementById('errorAlert');
+            const errorText = document.getElementById('errorText');
+
+            let selectedFile = null;
+
+            // --- UI Interactions ---
+
+            // Gamma Slider update
+            gammaInput.addEventListener('input', (e) => {
+                gammaValueDisplay.textContent = parseFloat(e.target.value).toFixed(1);
+            });
+
+            // Drag and Drop Logic
+            dropzone.addEventListener('click', () => fileInput.click());
+
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.classList.add('border-blue-500', 'bg-blue-50');
+            });
+
+            dropzone.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('border-blue-500', 'bg-blue-50');
+            });
+
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('border-blue-500', 'bg-blue-50');
+                
+                if (e.dataTransfer.files.length > 0) {
+                    handleFileSelection(e.dataTransfer.files[0]);
+                }
+            });
+
+            // File Input Change
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFileSelection(e.target.files[0]);
+                }
+            });
+
+            function handleFileSelection(file) {
+                const validExtensions = ['.tif', '.tiff'];
+                const fileExtension = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+                
+                hideError();
+
+                if (!validExtensions.includes(fileExtension)) {
+                    showError("Invalid file type. Please select a .tif or .tiff file.");
+                    selectedFile = null;
+                    fileNameDisplay.classList.add('hidden');
+                    return;
+                }
+
+                selectedFile = file;
+                fileNameDisplay.textContent = `Selected: ${file.name}`;
+                fileNameDisplay.classList.remove('hidden');
+            }
+
+            // --- Form Submission & API Fetching ---
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                hideError();
+
+                if (!selectedFile) {
+                    showError("Please upload a satellite image file before processing.");
+                    return;
+                }
+
+                if (API_BASE_URL === '[INSERT_YOUR_MODAL_URL_HERE]') {
+                    showError("API URL not configured! Please replace [INSERT_YOUR_MODAL_URL_HERE] in the code.");
+                    return;
+                }
+
+                // Prepare loading state
+                setLoadingState(true);
+
+                // Build FormData
+                const formData = new FormData();
+                formData.append('file', selectedFile);
+                formData.append('r_band', document.querySelector('input[name="r_band"]').value);
+                formData.append('g_band', document.querySelector('input[name="g_band"]').value);
+                formData.append('b_band', document.querySelector('input[name="b_band"]').value);
+                formData.append('gamma', gammaInput.value);
+
+                // Determine endpoint based on selected format
+                const selectedFormatEndpoint = document.querySelector('input[name="format"]:checked').value;
+                const fetchUrl = `${API_BASE_URL.replace(/\/$/, '')}${selectedFormatEndpoint}`;
+
+                try {
+                    const response = await fetch(fetchUrl, {
+                        method: 'POST',
+                        body: formData,
+                        // Don't set Content-Type, fetch sets it automatically with the correct boundary for FormData
+                    });
+
+                    if (!response.ok) {
+                        let errorMessage = `Server Error: ${response.status}`;
+                        try {
+                            const errorData = await response.json();
+                            errorMessage = errorData.detail || errorMessage;
+                        } catch (parseError) {
+                            // If it's not JSON, just use the status code message
+                        }
+                        throw new Error(errorMessage);
+                    }
+
+                    // Process response as a blob
+                    const blob = await response.blob();
+                    
+                    // Attempt to extract original filename from headers
+                    let filename = `processed_image`;
+                    const disposition = response.headers.get('Content-Disposition');
+                    if (disposition && disposition.indexOf('attachment') !== -1) {
+                        const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
+                        const matches = filenameRegex.exec(disposition);
+                        if (matches != null && matches[1]) { 
+                            filename = matches[1].replace(/['"]/g, '');
+                        }
+                    } else {
+                        // Fallback extensions if header missing
+                        if (selectedFormatEndpoint === '/convert-png') filename += '.png';
+                        else if (selectedFormatEndpoint === '/convert-zip') filename += '.zip';
+                        else filename += '.tif';
+                    }
+
+                    // Trigger download
+                    triggerDownload(blob, filename);
+
+                } catch (error) {
+                    showError(error.message === "Failed to fetch" 
+                        ? "Network error. Make sure your Modal server is running and the URL is correct." 
+                        : error.message);
+                } finally {
+                    setLoadingState(false);
+                }
+            });
+
+            // --- Helper Functions ---
+
+            function setLoadingState(isLoading) {
+                submitBtn.disabled = isLoading;
+                if (isLoading) {
+                    submitBtn.classList.add('bg-blue-400', 'cursor-not-allowed');
+                    submitBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                    submitBtn.querySelector('span').textContent = 'Processing...';
+                    loadingSpinner.classList.remove('hidden');
+                } else {
+                    submitBtn.classList.remove('bg-blue-400', 'cursor-not-allowed');
+                    submitBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                    submitBtn.querySelector('span').textContent = 'Process Image';
+                    loadingSpinner.classList.add('hidden');
+                }
+            }
+
+            function triggerDownload(blob, filename) {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                
+                // Cleanup
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            }
+
+            function showError(message) {
+                errorText.textContent = message;
+                errorAlert.classList.remove('hidden');
+            }
+
+            function hideError() {
+                errorAlert.classList.add('hidden');
+                errorText.textContent = '';
+            }
+        });
+    </script>
+</body>
+</html>
